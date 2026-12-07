@@ -24,6 +24,7 @@ button{border:0;border-radius:10px;padding:12px 16px;font:600 14px inherit;curso
 .chapter{display:flex;align-items:flex-start;gap:10px;padding:9px 0;font-size:14px}.chapter input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--blue);flex:none}.chapter span{flex:1}
 .hidden{display:none!important}.account{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
+.linkbtn{background:none;color:#1d4ed8;padding:8px 0;text-decoration:underline;font:600 13px inherit}
 </style>
 </head>
 <body>
@@ -36,8 +37,22 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
 <label for="email">Email</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
 <div class="actions"><button class="primary" id="submitAuth" type="submit">Create account</button><button class="secondary" id="toggleAuth" type="button">I already have an account</button></div>
-</form><div id="authMessage" class="message" role="status"></div>
+</form>
+<button class="linkbtn hidden" id="forgotBtn" type="button">Forgot password?</button>
+<div id="authMessage" class="message" role="status"></div>
 </section>
+
+<section class="card hidden" id="resetCard">
+<h2>Choose a new password</h2>
+<p class="muted">Enter your new password below. Use at least 6 characters.</p>
+<form id="resetForm">
+<label for="newPassword">New password</label><input id="newPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="At least 6 characters">
+<label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Type it again">
+<div class="actions"><button class="primary" id="savePasswordBtn" type="submit">Save new password</button></div>
+</form>
+<div id="resetMessage" class="message" role="status"></div>
+</section>
+
 <section class="card hidden" id="trackerCard">
 <div class="topline"><div><h2 style="margin-bottom:3px">My study progress</h2><div class="account" id="accountEmail"></div></div><button class="secondary" id="logoutBtn" type="button">Log out</button></div>
 <div style="margin-top:18px"><div class="topline"><strong id="percent">0% complete</strong><span class="muted" id="count">0 of 0 topics</span></div><div class="progressbar"><div class="progressfill" id="progressFill"></div></div><div class="stats"><span>Keep going — every topic counts.</span><span id="saveState">Synced</span></div></div>
@@ -50,6 +65,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
 (() => {
   const SUPABASE_URL = 'https://acdezymkcdrlriypwvov.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_OIwYgPabHsA5UUtTAZ8wAQ_D-1-Zk79';
+  const SITE_URL = 'https://mammad786.github.io/Cma-part2-tracker/';
   const topics = [
     {section:'1. Financial Statement Analysis', items:['Financial statement analysis fundamentals','Ratio analysis','Profitability, liquidity and solvency','Market value ratios','Common-size and trend analysis']},
     {section:'2. Corporate Finance', items:['Risk and return','Financial markets and institutions','Working capital management','Cost of capital','Capital structure and leverage','Dividend policy']},
@@ -59,10 +75,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
     {section:'6. Professional Ethics', items:['Ethical considerations for management accountants','IMA ethical standards','Ethical decision-making and resolving dilemmas']}
   ];
   const $ = id => document.getElementById(id);
-  let client = null, mode = 'signup', user = null, saving = false;
-  const authCard=$('authCard'), trackerCard=$('trackerCard');
+  let client = null, mode = 'signup', user = null, saving = false, recoveryMode = false;
+  const authCard=$('authCard'), trackerCard=$('trackerCard'), resetCard=$('resetCard');
   function message(el, text, kind=''){el.textContent=text;el.className='message '+kind}
-  function allIds(){return topics.flatMap(s=>s.items.map((_,i)=>null)).length, topics.flatMap((s,si)=>s.items.map((_,i)=>`p2-${si+1}-${i+1}`))}
+  function allIds(){return topics.flatMap((s,si)=>s.items.map((_,i)=>`p2-${si+1}-${i+1}`))}
   const ids=allIds();
   function renderTopics(done){
     const root=$('topics'); root.innerHTML='';
@@ -108,16 +124,32 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
   }
   async function showSession(session){
     user=session?.user||null;
-    if(user){
-      authCard.classList.add('hidden');trackerCard.classList.remove('hidden');
+    if(user && !recoveryMode){
+      authCard.classList.add('hidden');resetCard.classList.add('hidden');trackerCard.classList.remove('hidden');
       $('accountEmail').textContent=user.email||'Signed in';
       await loadProgress();
-    }else{
-      trackerCard.classList.add('hidden');authCard.classList.remove('hidden');
+    }else if(!user && !recoveryMode){
+      trackerCard.classList.add('hidden');resetCard.classList.add('hidden');authCard.classList.remove('hidden');
     }
   }
-  function setMode(next){mode=next;$('authTitle').textContent=mode==='signup'?'Create your account':'Sign in';$('submitAuth').textContent=mode==='signup'?'Create account':'Sign in';$('toggleAuth').textContent=mode==='signup'?'I already have an account':'New here? Create an account';$('password').value='';message($('authMessage'),'')}
+  function setMode(next){
+    mode=next;
+    $('authTitle').textContent=mode==='signup'?'Create your account':'Sign in';
+    $('submitAuth').textContent=mode==='signup'?'Create account':'Sign in';
+    $('toggleAuth').textContent=mode==='signup'?'I already have an account':'New here? Create an account';
+    $('forgotBtn').classList.toggle('hidden',mode!=='login');
+    $('password').value='';message($('authMessage'),'');
+  }
   $('toggleAuth').addEventListener('click',()=>setMode(mode==='signup'?'login':'signup'));
+  $('forgotBtn').addEventListener('click',async()=>{
+    const email=$('email').value.trim();
+    if(!email){message($('authMessage'),'Enter your email address first.','error');$('email').focus();return}
+    $('forgotBtn').disabled=true;message($('authMessage'),'Sending password reset email…');
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});
+    $('forgotBtn').disabled=false;
+    if(error)message($('authMessage'),'Could not send reset email: '+error.message,'error');
+    else message($('authMessage'),'Password reset email sent. Open the newest email and tap the reset link.','good');
+  });
   $('authForm').addEventListener('submit',async e=>{
     e.preventDefault();
     if(!client){message($('authMessage'),'Connection is not ready. Refresh this page and try again.','error');return}
@@ -134,14 +166,34 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
     }catch(err){message($('authMessage'),err.message||'Something went wrong.','error')}
     finally{$('submitAuth').disabled=false}
   });
+  $('resetForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const password=$('newPassword').value, confirm=$('confirmPassword').value;
+    if(password.length<6){message($('resetMessage'),'Password must be at least 6 characters.','error');return}
+    if(password!==confirm){message($('resetMessage'),'The passwords do not match.','error');return}
+    $('savePasswordBtn').disabled=true;message($('resetMessage'),'Updating your password…');
+    const {error}=await client.auth.updateUser({password});
+    $('savePasswordBtn').disabled=false;
+    if(error){message($('resetMessage'),'Could not update password: '+error.message,'error');return}
+    recoveryMode=false;resetCard.classList.add('hidden');authCard.classList.remove('hidden');trackerCard.classList.add('hidden');
+    setMode('login');message($('authMessage'),'Password updated successfully. You can now sign in with your new password.','good');
+  });
   $('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();});
   async function start(){
     if(!window.supabase?.createClient){message($('authMessage'),'Could not load the Supabase library. Check your internet connection and refresh.','error');return}
     try{
       client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+      client.auth.onAuthStateChange((event,session)=>{
+        if(event==='PASSWORD_RECOVERY'){
+          recoveryMode=true;trackerCard.classList.add('hidden');authCard.classList.add('hidden');resetCard.classList.remove('hidden');
+          message($('resetMessage'),'Enter and save your new password.','good');
+          return;
+        }
+        if(event==='SIGNED_OUT'){recoveryMode=false;showSession(null);return}
+        if(!recoveryMode)showSession(session);
+      });
       const {data,error}=await client.auth.getSession();if(error)throw error;
-      await showSession(data.session);
-      client.auth.onAuthStateChange((_event,session)=>{showSession(session)});
+      if(!recoveryMode)await showSession(data.session);
     }catch(err){message($('authMessage'),'Connection error: '+(err.message||'Please refresh and try again.'),'error')}
   }
   start();
