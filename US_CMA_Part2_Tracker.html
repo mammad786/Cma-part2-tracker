@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14213d">
+<title>US CMA Part 2 Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--bg:#f4f7fb;--ink:#182235;--muted:#64748b;--line:#e2e8f0;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;padding:22px 18px 25px}header .wrap,main{max-width:760px;margin:auto}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}h1{font-size:25px;margin:5px 0 2px}header p{margin:0;color:#dbeafe;font-size:14px}
+main{padding:18px 14px 48px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px;box-shadow:0 3px 12px #0f172a08}
+h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:600;margin:11px 0 5px}input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff}
+button{border:0;border-radius:10px;padding:12px 16px;font:600 14px inherit;cursor:pointer}
+.primary{background:var(--blue);color:#fff}.secondary{background:#eaf0ff;color:#1d4ed8}.danger{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.message{font-size:13px;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}.message.error{color:#b91c1c}.message.good{color:var(--green)}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.progressbar{height:10px;background:#e8edf5;border-radius:99px;overflow:hidden;margin:12px 0 6px}.progressfill{height:100%;background:#2563eb;width:0%;transition:width .2s}
+.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.section{border-top:1px solid var(--line);padding:14px 0 2px}.section:first-of-type{border-top:0}.section h3{font-size:15px;margin:0 0 8px}
+.chapter{display:flex;align-items:flex-start;gap:10px;padding:9px 0;font-size:14px}.chapter input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--blue);flex:none}.chapter span{flex:1}
+.hidden{display:none!important}.account{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="eyebrow">Personal study dashboard</div><h1>US CMA Part 2 Tracker</h1><p>Your progress, saved to your account.</p></div></header>
+<main>
+<section class="card" id="authCard">
+<h2 id="authTitle">Create your account</h2>
+<p class="muted">Use the same link on any phone. Sign in to see your own saved progress.</p>
+<form id="authForm">
+<label for="email">Email</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
+<div class="actions"><button class="primary" id="submitAuth" type="submit">Create account</button><button class="secondary" id="toggleAuth" type="button">I already have an account</button></div>
+</form><div id="authMessage" class="message" role="status"></div>
+</section>
+<section class="card hidden" id="trackerCard">
+<div class="topline"><div><h2 style="margin-bottom:3px">My study progress</h2><div class="account" id="accountEmail"></div></div><button class="secondary" id="logoutBtn" type="button">Log out</button></div>
+<div style="margin-top:18px"><div class="topline"><strong id="percent">0% complete</strong><span class="muted" id="count">0 of 0 topics</span></div><div class="progressbar"><div class="progressfill" id="progressFill"></div></div><div class="stats"><span>Keep going — every topic counts.</span><span id="saveState">Synced</span></div></div>
+<div id="topics" style="margin-top:15px"></div>
+<div id="trackerMessage" class="message" role="status">Your changes save automatically.</div>
+</section>
+</main>
+<footer>Each account has its own private progress. Do not share your password.</footer>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://acdezymkcdrlriypwvov.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_OIwYgPabHsA5UUtTAZ8wAQ_D-1-Zk79';
+  const topics = [
+    {section:'1. Financial Statement Analysis', items:['Financial statement analysis fundamentals','Ratio analysis','Profitability, liquidity and solvency','Market value ratios','Common-size and trend analysis']},
+    {section:'2. Corporate Finance', items:['Risk and return','Financial markets and institutions','Working capital management','Cost of capital','Capital structure and leverage','Dividend policy']},
+    {section:'3. Business Decision Analysis', items:['Cost/volume/profit analysis','Marginal analysis','Pricing decisions','Relevant costing','Make-or-buy and other short-term decisions']},
+    {section:'4. Enterprise Risk Management', items:['Enterprise risk management framework','Types of business risk','Risk assessment and response','Internal controls and monitoring']},
+    {section:'5. Capital Investment Decisions', items:['Capital budgeting concepts','Net present value and internal rate of return','Payback and accounting rate of return','Cash flow estimation','Post-audit and project evaluation']},
+    {section:'6. Professional Ethics', items:['Ethical considerations for management accountants','IMA ethical standards','Ethical decision-making and resolving dilemmas']}
+  ];
+  const $ = id => document.getElementById(id);
+  let client = null, mode = 'signup', user = null, saving = false;
+  const authCard=$('authCard'), trackerCard=$('trackerCard');
+  function message(el, text, kind=''){el.textContent=text;el.className='message '+kind}
+  function allIds(){return topics.flatMap(s=>s.items.map((_,i)=>null)).length, topics.flatMap((s,si)=>s.items.map((_,i)=>`p2-${si+1}-${i+1}`))}
+  const ids=allIds();
+  function renderTopics(done){
+    const root=$('topics'); root.innerHTML='';
+    topics.forEach((section,si)=>{
+      const block=document.createElement('div');block.className='section';
+      const heading=document.createElement('h3');heading.textContent=section.section;block.appendChild(heading);
+      section.items.forEach((name,ii)=>{
+        const id=`p2-${si+1}-${ii+1}`, row=document.createElement('label');row.className='chapter';
+        const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!done[id];cb.dataset.chapter=id;
+        cb.addEventListener('change',()=>saveTopic(id,cb.checked));
+        const text=document.createElement('span');text.textContent=name;
+        row.append(cb,text);block.appendChild(row);
+      });
+      root.appendChild(block);
+    });
+    updateSummary(done);
+  }
+  function updateSummary(done){
+    const n=ids.filter(id=>done[id]).length, pct=Math.round(n/ids.length*100);
+    $('percent').textContent=pct+'% complete';$('count').textContent=n+' of '+ids.length+' topics';
+    $('progressFill').style.width=pct+'%';
+  }
+  async function loadProgress(){
+    message($('trackerMessage'),'Loading your saved progress…');
+    const {data,error}=await client.from('chapter_progress').select('chapter_id, completed').eq('user_id',user.id);
+    if(error){message($('trackerMessage'),'Could not load progress: '+error.message,'error');return}
+    const done={};(data||[]).forEach(row=>done[row.chapter_id]=row.completed);
+    renderTopics(done);message($('trackerMessage'),'Your progress is synced to your account.','good');
+  }
+  async function saveTopic(id,completed){
+    if(saving)return;saving=true;$('saveState').textContent='Saving…';
+    const {error}=await client.from('chapter_progress').upsert(
+      {user_id:user.id,chapter_id:id,completed,updated_at:new Date().toISOString()},
+      {onConflict:'user_id,chapter_id'}
+    );
+    saving=false;
+    if(error){$('saveState').textContent='Not synced';message($('trackerMessage'),'Save failed: '+error.message,'error')}
+    else{
+      $('saveState').textContent='Synced';
+      const done={};document.querySelectorAll('[data-chapter]').forEach(cb=>done[cb.dataset.chapter]=cb.checked);
+      updateSummary(done);message($('trackerMessage'),'Saved successfully.','good');
+    }
+  }
+  async function showSession(session){
+    user=session?.user||null;
+    if(user){
+      authCard.classList.add('hidden');trackerCard.classList.remove('hidden');
+      $('accountEmail').textContent=user.email||'Signed in';
+      await loadProgress();
+    }else{
+      trackerCard.classList.add('hidden');authCard.classList.remove('hidden');
+    }
+  }
+  function setMode(next){mode=next;$('authTitle').textContent=mode==='signup'?'Create your account':'Sign in';$('submitAuth').textContent=mode==='signup'?'Create account':'Sign in';$('toggleAuth').textContent=mode==='signup'?'I already have an account':'New here? Create an account';$('password').value='';message($('authMessage'),'')}
+  $('toggleAuth').addEventListener('click',()=>setMode(mode==='signup'?'login':'signup'));
+  $('authForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!client){message($('authMessage'),'Connection is not ready. Refresh this page and try again.','error');return}
+    const email=$('email').value.trim(),password=$('password').value;
+    $('submitAuth').disabled=true;message($('authMessage'),mode==='signup'?'Creating your account…':'Signing in…');
+    try{
+      let result;
+      if(mode==='signup') result=await client.auth.signUp({email,password});
+      else result=await client.auth.signInWithPassword({email,password});
+      if(result.error) throw result.error;
+      if(mode==='signup'&&!result.data.session) message($('authMessage'),'Account created. Check your email and confirm the address, then come back and sign in.','good');
+      else message($('authMessage'),'Signed in successfully.','good');
+      if(result.data.session) await showSession(result.data.session);
+    }catch(err){message($('authMessage'),err.message||'Something went wrong.','error')}
+    finally{$('submitAuth').disabled=false}
+  });
+  $('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();});
+  async function start(){
+    if(!window.supabase?.createClient){message($('authMessage'),'Could not load the Supabase library. Check your internet connection and refresh.','error');return}
+    try{
+      client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+      const {data,error}=await client.auth.getSession();if(error)throw error;
+      await showSession(data.session);
+      client.auth.onAuthStateChange((_event,session)=>{showSession(session)});
+    }catch(err){message($('authMessage'),'Connection error: '+(err.message||'Please refresh and try again.'),'error')}
+  }
+  start();
+})();
+</script>
+</body>
+</html>
