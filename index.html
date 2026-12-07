@@ -3,38 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#080d1b">
 <title>US CMA Part 2 Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--navy:#14213d;--blue:#2563eb;--bg:#f4f7fb;--ink:#182235;--muted:#64748b;--line:#e2e8f0;--green:#15803d}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:var(--navy);color:#fff;padding:22px 18px 25px}header .wrap,main{max-width:760px;margin:auto}
-.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}h1{font-size:25px;margin:5px 0 2px}header p{margin:0;color:#dbeafe;font-size:14px}
-main{padding:18px 14px 48px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px;box-shadow:0 3px 12px #0f172a08}
-h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
-label{display:block;font-size:13px;font-weight:600;margin:11px 0 5px}input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff}
-button{border:0;border-radius:10px;padding:12px 16px;font:600 14px inherit;cursor:pointer}
-.primary{background:var(--blue);color:#fff}.secondary{background:#eaf0ff;color:#1d4ed8}.danger{background:#fee2e2;color:#991b1b}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.message{font-size:13px;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}.message.error{color:#b91c1c}.message.good{color:var(--green)}
+:root{--bg:#080d1b;--panel:#111a2d;--panel2:#151f35;--line:#26344e;--ink:#f1f5ff;--muted:#91a0ba;--blue:#6d8cff;--cyan:#42d6d0;--green:#42d69a;--red:#ff7b88}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1d3158 0,transparent 48%),var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:28px 18px 18px}
+.wrap,main{max-width:900px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,#7894ff,#43d8d0);display:grid;place-items:center;color:#081124;font-size:21px;font-weight:900;box-shadow:0 8px 25px #526fff35}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#91a9ff;font-weight:800}
+h1{font-size:clamp(22px,4vw,29px);line-height:1.15;margin:3px 0 0;letter-spacing:-.04em}
+header p{margin:13px 0 0;color:var(--muted);font-size:14px}
+main{padding:15px 16px 48px}
+.card{background:linear-gradient(145deg,#141f35,#10182a);border:1px solid var(--line);border-radius:20px;padding:21px;margin:0 0 16px;box-shadow:0 15px 40px #0003}
+h2{font-size:18px;margin:0 0 8px;letter-spacing:-.02em}
+.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px;color:#d9e2f5}
+input{width:100%;padding:13px 14px;border:1px solid #33435f;border-radius:12px;font:inherit;background:#0b1324;color:var(--ink);outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #6d8cff22}
+button{border:0;border-radius:12px;padding:12px 16px;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;transition:.18s}
+button:disabled{opacity:.55;cursor:wait}
+button:hover:not(:disabled){transform:translateY(-1px)}
+.primary{background:linear-gradient(135deg,#7894ff,#5c78ed);color:#081124;box-shadow:0 7px 20px #5c78ed30}
+.secondary{background:#202e49;color:#dbe5ff;border:1px solid #344666}
+.danger{background:#3b202c;color:#ffb7c0}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.message{font-size:13px;margin-top:13px;color:var(--muted);overflow-wrap:anywhere}
+.message.error{color:var(--red)}.message.good{color:var(--green)}
 .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.progressbar{height:10px;background:#e8edf5;border-radius:99px;overflow:hidden;margin:12px 0 6px}.progressfill{height:100%;background:#2563eb;width:0%;transition:width .2s}
-.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
-.section{border-top:1px solid var(--line);padding:14px 0 2px}.section:first-of-type{border-top:0}.section h3{font-size:15px;margin:0 0 8px}
-.chapter{display:flex;align-items:flex-start;gap:10px;padding:9px 0;font-size:14px}.chapter input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--blue);flex:none}.chapter span{flex:1}
-.hidden{display:none!important}.account{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
-.linkbtn{background:none;color:#1d4ed8;padding:8px 0;text-decoration:underline;font:600 13px inherit}
+.account{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.hidden{display:none!important}
+.hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+.hero h2{font-size:20px;margin-bottom:3px}
+.percent-ring{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--cyan) 0%,#263650 0);position:relative}
+.percent-ring:before{content:"";position:absolute;inset:7px;background:#111a2d;border-radius:50%}
+.percent-ring strong{position:relative;font-size:19px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:16px 0}
+.stat{background:#0c1527;border:1px solid #263650;border-radius:15px;padding:14px}
+.stat .num{font-size:23px;font-weight:800;letter-spacing:-.04em}
+.stat .caption{font-size:11px;color:var(--muted);margin-top:2px}
+.progressbar{height:9px;background:#26344d;border-radius:99px;overflow:hidden;margin:13px 0 7px}
+.progressfill{height:100%;background:linear-gradient(90deg,#718dff,#42d6d0);width:0%;transition:width .25s;border-radius:99px}
+.stats{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}
+.section{border:1px solid #263650;background:#0d1628;border-radius:15px;padding:15px 16px;margin:11px 0}
+.section h3{font-size:14px;margin:0 0 9px;color:#dce6ff}
+.chapter{display:flex;align-items:flex-start;gap:11px;padding:10px 2px;margin:0;border-top:1px solid #1e2b42;font-size:13px;color:#c4d0e5;font-weight:450}
+.chapter:first-of-type{border-top:0}
+.chapter input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--cyan);flex:none;padding:0}
+.chapter span{flex:1}
+.chapter:has(input:checked) span{color:#8193ad;text-decoration:line-through}
+.linkbtn{background:none;color:#91a9ff;padding:8px 0;text-decoration:underline;font:600 13px inherit}
+footer{text-align:center;color:#687994;font-size:12px;padding:0 16px 28px}
+@media(max-width:520px){header{padding-top:22px}.card{padding:17px;border-radius:17px}.stats-grid{gap:7px}.stat{padding:11px}.stat .num{font-size:20px}.hero{grid-template-columns:1fr auto}.percent-ring{width:76px;height:76px}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="eyebrow">Personal study dashboard</div><h1>US CMA Part 2 Tracker</h1><p>Your progress, saved to your account.</p></div></header>
+<header><div class="wrap">
+  <div class="brand"><div class="logo">C</div><div><div class="eyebrow">Personal study dashboard</div><h1>US CMA Part 2 Tracker</h1></div></div>
+  <p>Stay consistent. Track every topic. Reach your CMA goal.</p>
+</div></header>
 <main>
 <section class="card" id="authCard">
 <h2 id="authTitle">Create your account</h2>
-<p class="muted">Use the same link on any phone. Sign in to see your own saved progress.</p>
+<p class="muted">Sign in from any phone to access your own saved study progress.</p>
 <form id="authForm">
-<label for="email">Email</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+<label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
 <div class="actions"><button class="primary" id="submitAuth" type="submit">Create account</button><button class="secondary" id="toggleAuth" type="button">I already have an account</button></div>
 </form>
@@ -43,24 +79,24 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
 </section>
 
 <section class="card hidden" id="resetCard">
-<h2>Choose a new password</h2>
-<p class="muted">Enter your new password below. Use at least 6 characters.</p>
+<h2>Choose a new password</h2><p class="muted">Enter your new password below. Use at least 6 characters.</p>
 <form id="resetForm">
 <label for="newPassword">New password</label><input id="newPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="At least 6 characters">
 <label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Type it again">
 <div class="actions"><button class="primary" id="savePasswordBtn" type="submit">Save new password</button></div>
-</form>
-<div id="resetMessage" class="message" role="status"></div>
+</form><div id="resetMessage" class="message" role="status"></div>
 </section>
 
-<section class="card hidden" id="trackerCard">
-<div class="topline"><div><h2 style="margin-bottom:3px">My study progress</h2><div class="account" id="accountEmail"></div></div><button class="secondary" id="logoutBtn" type="button">Log out</button></div>
-<div style="margin-top:18px"><div class="topline"><strong id="percent">0% complete</strong><span class="muted" id="count">0 of 0 topics</span></div><div class="progressbar"><div class="progressfill" id="progressFill"></div></div><div class="stats"><span>Keep going — every topic counts.</span><span id="saveState">Synced</span></div></div>
-<div id="topics" style="margin-top:15px"></div>
-<div id="trackerMessage" class="message" role="status">Your changes save automatically.</div>
+<section class="hidden" id="trackerCard">
+<div class="card">
+ <div class="topline"><div><div class="eyebrow">Your workspace</div><h2 style="margin:4px 0">My study progress</h2><div class="account" id="accountEmail"></div></div><button class="secondary" id="logoutBtn" type="button">Log out</button></div>
+ <div class="hero" style="margin-top:20px"><div><div class="muted">Overall completion</div><div class="progressbar"><div class="progressfill" id="progressFill"></div></div><div class="stats"><span>Keep going — every topic counts.</span><span id="saveState">Synced</span></div></div><div class="percent-ring" id="percentRing"><strong id="percent">0%</strong></div></div>
+ <div class="stats-grid"><div class="stat"><div class="num" id="completedCount">0</div><div class="caption">Topics completed</div></div><div class="stat"><div class="num" id="remainingCount">30</div><div class="caption">Topics remaining</div></div><div class="stat"><div class="num">6</div><div class="caption">Study sections</div></div></div>
+</div>
+<div class="card"><div class="topline"><div><h2>Chapter checklist</h2><div class="muted">Tick each topic when you complete it.</div></div></div><div id="topics" style="margin-top:12px"></div><div id="trackerMessage" class="message" role="status">Your changes save automatically.</div></div>
 </section>
 </main>
-<footer>Each account has its own private progress. Do not share your password.</footer>
+<footer>Private account · Your progress is saved securely to your account.</footer>
 <script>
 (() => {
   const SUPABASE_URL = 'https://acdezymkcdrlriypwvov.supabase.co';
@@ -98,8 +134,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
   }
   function updateSummary(done){
     const n=ids.filter(id=>done[id]).length, pct=Math.round(n/ids.length*100);
-    $('percent').textContent=pct+'% complete';$('count').textContent=n+' of '+ids.length+' topics';
+    $('percent').textContent=pct+'%';$('completedCount').textContent=n;$('remainingCount').textContent=ids.length-n;
     $('progressFill').style.width=pct+'%';
+    $('percentRing').style.background=`conic-gradient(var(--cyan) ${pct}%,#263650 ${pct}%)`;
   }
   async function loadProgress(){
     message($('trackerMessage'),'Loading your saved progress…');
@@ -133,47 +170,38 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
     }
   }
   function setMode(next){
-    mode=next;
-    $('authTitle').textContent=mode==='signup'?'Create your account':'Sign in';
+    mode=next;$('authTitle').textContent=mode==='signup'?'Create your account':'Sign in';
     $('submitAuth').textContent=mode==='signup'?'Create account':'Sign in';
     $('toggleAuth').textContent=mode==='signup'?'I already have an account':'New here? Create an account';
-    $('forgotBtn').classList.toggle('hidden',mode!=='login');
-    $('password').value='';message($('authMessage'),'');
+    $('forgotBtn').classList.toggle('hidden',mode!=='login');$('password').value='';message($('authMessage'),'');
   }
   $('toggleAuth').addEventListener('click',()=>setMode(mode==='signup'?'login':'signup'));
   $('forgotBtn').addEventListener('click',async()=>{
-    const email=$('email').value.trim();
-    if(!email){message($('authMessage'),'Enter your email address first.','error');$('email').focus();return}
+    const email=$('email').value.trim();if(!email){message($('authMessage'),'Enter your email address first.','error');$('email').focus();return}
     $('forgotBtn').disabled=true;message($('authMessage'),'Sending password reset email…');
-    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});
-    $('forgotBtn').disabled=false;
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});$('forgotBtn').disabled=false;
     if(error)message($('authMessage'),'Could not send reset email: '+error.message,'error');
     else message($('authMessage'),'Password reset email sent. Open the newest email and tap the reset link.','good');
   });
   $('authForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    if(!client){message($('authMessage'),'Connection is not ready. Refresh this page and try again.','error');return}
-    const email=$('email').value.trim(),password=$('password').value;
-    $('submitAuth').disabled=true;message($('authMessage'),mode==='signup'?'Creating your account…':'Signing in…');
+    e.preventDefault();if(!client){message($('authMessage'),'Connection is not ready. Refresh this page and try again.','error');return}
+    const email=$('email').value.trim(),password=$('password').value;$('submitAuth').disabled=true;
+    message($('authMessage'),mode==='signup'?'Creating your account…':'Signing in…');
     try{
-      let result;
-      if(mode==='signup') result=await client.auth.signUp({email,password});
-      else result=await client.auth.signInWithPassword({email,password});
-      if(result.error) throw result.error;
-      if(mode==='signup'&&!result.data.session) message($('authMessage'),'Account created. Check your email and confirm the address, then come back and sign in.','good');
+      let result;if(mode==='signup')result=await client.auth.signUp({email,password});else result=await client.auth.signInWithPassword({email,password});
+      if(result.error)throw result.error;
+      if(mode==='signup'&&!result.data.session)message($('authMessage'),'Account created. Check your email and confirm the address, then come back and sign in.','good');
       else message($('authMessage'),'Signed in successfully.','good');
-      if(result.data.session) await showSession(result.data.session);
+      if(result.data.session)await showSession(result.data.session);
     }catch(err){message($('authMessage'),err.message||'Something went wrong.','error')}
     finally{$('submitAuth').disabled=false}
   });
   $('resetForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    const password=$('newPassword').value, confirm=$('confirmPassword').value;
+    e.preventDefault();const password=$('newPassword').value,confirm=$('confirmPassword').value;
     if(password.length<6){message($('resetMessage'),'Password must be at least 6 characters.','error');return}
     if(password!==confirm){message($('resetMessage'),'The passwords do not match.','error');return}
     $('savePasswordBtn').disabled=true;message($('resetMessage'),'Updating your password…');
-    const {error}=await client.auth.updateUser({password});
-    $('savePasswordBtn').disabled=false;
+    const {error}=await client.auth.updateUser({password});$('savePasswordBtn').disabled=false;
     if(error){message($('resetMessage'),'Could not update password: '+error.message,'error');return}
     recoveryMode=false;resetCard.classList.add('hidden');authCard.classList.remove('hidden');trackerCard.classList.add('hidden');
     setMode('login');message($('authMessage'),'Password updated successfully. You can now sign in with your new password.','good');
@@ -184,16 +212,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 28px}
     try{
       client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
       client.auth.onAuthStateChange((event,session)=>{
-        if(event==='PASSWORD_RECOVERY'){
-          recoveryMode=true;trackerCard.classList.add('hidden');authCard.classList.add('hidden');resetCard.classList.remove('hidden');
-          message($('resetMessage'),'Enter and save your new password.','good');
-          return;
-        }
+        if(event==='PASSWORD_RECOVERY'){recoveryMode=true;trackerCard.classList.add('hidden');authCard.classList.add('hidden');resetCard.classList.remove('hidden');message($('resetMessage'),'Enter and save your new password.','good');return}
         if(event==='SIGNED_OUT'){recoveryMode=false;showSession(null);return}
         if(!recoveryMode)showSession(session);
       });
-      const {data,error}=await client.auth.getSession();if(error)throw error;
-      if(!recoveryMode)await showSession(data.session);
+      const {data,error}=await client.auth.getSession();if(error)throw error;if(!recoveryMode)await showSession(data.session);
     }catch(err){message($('authMessage'),'Connection error: '+(err.message||'Please refresh and try again.'),'error')}
   }
   start();
